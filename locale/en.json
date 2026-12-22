@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workspace Plus",
+    "description": "Adds session reminders to the left Workspace list in DeepSeek Harness. A dot beside each Workspace heading shows whether its sessions need attention: red means a completed turn failed and is unread, yellow means an answer, approval or plan review is pending, and green means a completed turn is unread. The highest-priority state is shown. Screen readers announce the counts for each color, and opening a session clears its completion reminder. Archived sessions are excluded. Unread records reset when the DSH Host restarts."
+  }
+}

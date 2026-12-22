@@ -1,0 +1,167 @@
+diff --git a/packages/client/ui-workspace/src/client/contract/slots.ts b/packages/client/ui-workspace/src/client/contract/slots.ts
+index 7cba1a7697..d7ef15d5ff 100644
+--- a/packages/client/ui-workspace/src/client/contract/slots.ts
++++ b/packages/client/ui-workspace/src/client/contract/slots.ts
+@@ -135,6 +135,12 @@ export interface SessionRowScheduleOwnerProps {
+   readonly sessionId: SessionId
+ }
+ 
++/** Workspace heading decoration; session ids are visible, unarchived members even when folded. */
++export interface WorkspaceRowStatusOwnerProps {
++  readonly workspaceId: WorkspaceId | undefined
++  readonly sessionIds: readonly SessionId[]
++}
++
+ /** Owner share of the trailing icon list; rendering does not bind the Session. */
+ export interface SessionRowTrailingOwnerProps {
+   /** Session this row shows. */
+@@ -143,6 +149,8 @@ export interface SessionRowTrailingOwnerProps {
+ 
+ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+   interface SlotMap {
++    /** Non-interactive status after a Workspace heading; also serves the ungrouped heading. */
++    'sidebar.workspace.row.status': { kind: 'list'; scope: 'root'; inline: true; owner: WorkspaceRowStatusOwnerProps }
+     /** Directory-flow hole under the conversation empty-state picker (declared by the WorkspacePicker entry). */
+     'conversation.hero.workspace.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }
+     /** Directory-flow hole under the sidebar browsing region (declared by the WorkspaceBrowser entry). */
+diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/ui-workspace/src/client/index.ts
+index dabb0b872b..5e97ab5a98 100644
+--- a/packages/client/ui-workspace/src/client/index.ts
++++ b/packages/client/ui-workspace/src/client/index.ts
+@@ -421,6 +421,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+       name: 'sidebar.workspaces',
+       children: {
+         'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
++        'sidebar.workspace.row.status': { kind: 'list', scope: 'root', inline: true },
+         'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
+         'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
+         'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
+diff --git a/packages/client/ui-workspace/src/client/rows/Rows.module.css b/packages/client/ui-workspace/src/client/rows/Rows.module.css
+index 337de85a04..6c2c704e05 100644
+--- a/packages/client/ui-workspace/src/client/rows/Rows.module.css
++++ b/packages/client/ui-workspace/src/client/rows/Rows.module.css
+@@ -274,6 +274,22 @@
+   display: inline-flex;
+ }
+ 
++/* A heading status remains in place when hover actions appear beside it. */
++.projectRow:has([data-slot="sidebar.workspace.row.status"] [role="img"]) .rowActions {
++  display: inline-flex;
++  visibility: hidden;
++}
++
++@media (hover: hover) {
++  .projectRow:has([data-slot="sidebar.workspace.row.status"] [role="img"]):hover .rowActions {
++    visibility: visible;
++  }
++}
++
++.projectRow:has([data-slot="sidebar.workspace.row.status"] [role="img"]).menuOpen .rowActions {
++  visibility: visible;
++}
++
+ .rowQuickActions {
+   display: contents;
+ }
+diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/client/ui-workspace/src/client/rows/Rows.tsx
+index a040d1b547..75ee5472f5 100644
+--- a/packages/client/ui-workspace/src/client/rows/Rows.tsx
++++ b/packages/client/ui-workspace/src/client/rows/Rows.tsx
+@@ -144,6 +144,7 @@ type ProjectRowItemProps = {
+   home?: string | undefined
+   t: RowTranslate
+ } & Pick<WorkspaceBrowserProps, 'useWorkspaceAccess' | 'renderFactorySlot' | 'useContextMenuOpener' | 'useContextMenu'>
++  & PropsRenderSlots<'sidebar.workspace.row.status'>
+ 
+ /** The header actions one row offers; an absent create offers no New Session button. */
+ interface ProjectRowActions {
+@@ -193,7 +194,7 @@ function WorkspaceProjectRow({ workspaceId, ...props }: ProjectRowItemProps & {
+ 
+ function ProjectRow({
+   group, containsCurrentDescendant = false, onToggle, drag: offeredDrag, home, newShortcut, t, actions,
+-  renderFactorySlot, useContextMenuOpener, useContextMenu,
++  renderFactorySlot, renderSlot, useContextMenuOpener, useContextMenu,
+ }: Omit<ProjectRowItemProps, 'onCreate'> & { actions: ProjectRowActions }) {
+   const { getTriggerProps } = useContextMenu()
+   const drag = actions.reorder ? offeredDrag : undefined
+@@ -239,6 +240,7 @@ function ProjectRow({
+       <span className={css.projectText}>
+         <span className={css.title}>{label}</span>
+       </span>
++      {renderSlot('sidebar.workspace.row.status', { workspaceId: row.workspaceId, sessionIds: row.sessionIds })}
+       <span className={css.rowActions}>
+         {workspaceMenuTarget !== undefined && (
+           renderFactorySlot('contextMenu.button', {
+diff --git a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+index c71974933a..dec511e201 100644
+--- a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
++++ b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+@@ -264,6 +264,7 @@ type SessionTreeProps = Pick<
+   | 'sidebar.session.row.trailing'
+   | 'sidebar.session.row.leading'
+   | 'sidebar.session.row.hover'
++  | 'sidebar.workspace.row.status'
+ > & {
+   shortcuts: readonly import('@deepseek-ai/dsh-client-shortcuts/client').ShortcutCatalogEntry[]
+   /** Always-mounted Session list snapshot. */
+@@ -502,6 +503,10 @@ function SessionTree({
+     && workspaceDrag.over.half === 'before'
+ 
+   const rowKeys: string[] = groups.length === 0 ? ['empty'] : []
++  const statusMembers = (group: GroupNode): SessionId[] => [
++    ...group.sessionIds,
++    ...(childrenByParent.get(group.key) ?? []).flatMap(statusMembers),
++  ]
+   const renderGroup = (group: GroupNode, depth: number): ReactNode => {
+     const workspaceId = group.workspaceId
+     const children = childrenByParent.get(group.key) ?? []
+@@ -586,7 +591,8 @@ function SessionTree({
+       >
+         <GroupProjectRow
+           newShortcut={shortcuts.find(row => row.id === 'session.new')}
+-          group={group}
++          group={group.expanded ? group : { ...group, sessionIds: statusMembers(group) }}
++          renderSlot={renderSlot}
+           renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu} useContextMenuOpener={useContextMenuOpener}
+           useWorkspaceAccess={useWorkspaceAccess}
+           containsCurrentDescendant={currentAncestors.has(group.key)}
+diff --git a/packages/client/ui-workspace/src/client/tree.ts b/packages/client/ui-workspace/src/client/tree.ts
+index 6c97fc4a4c..94a0b01dbf 100644
+--- a/packages/client/ui-workspace/src/client/tree.ts
++++ b/packages/client/ui-workspace/src/client/tree.ts
+@@ -95,6 +95,8 @@ export interface GroupNode {
+   label: string
+   /** Total visible sessions in the group. */
+   sessionCount: number
++  /** Visible unarchived member ids, including when this group is collapsed. */
++  sessionIds: readonly SessionId[]
+   expanded: boolean
+   /** The group contains the selected session (active folder tint; supplied here so the renderer never scans). */
+   containsCurrent: boolean
+@@ -472,6 +474,7 @@ export function deriveGroups(
+       createdAt: g.createdAt,
+       label: g.label,
+       sessionCount: g.sessions.length,
++      sessionIds: g.sessions.filter(session => !archived.has(session.id)).map(session => session.id),
+       expanded,
+       containsCurrent: g.key === currentGroup,
+       sessions: expanded
+diff --git a/packages/client/ui-workspace/tests/tree.client.spec.ts b/packages/client/ui-workspace/tests/tree.client.spec.ts
+index cc5a34b4f5..b887ac4866 100644
+--- a/packages/client/ui-workspace/tests/tree.client.spec.ts
++++ b/packages/client/ui-workspace/tests/tree.client.spec.ts
+@@ -283,6 +283,14 @@ describe('Session ordering', () => {
+ })
+ 
+ describe('deriveGroups', () => {
++  it('exposes unarchived member ids to heading decorations while a group is collapsed', () => {
++    const sessions = list(summary('waiting', 10), summary('archived', 9))
++    const rows = { ...noRows, archivedSessionIds: [sid('archived')] }
++    const groups = deriveGroups(sessions, [workspace('first', ['waiting', 'archived'])], rows, noAttention, view())
++    expect(groups[0]!.sessions).toEqual([])
++    expect(groups[0]!.sessionIds).toEqual([sid('waiting')])
++  })
++
+   it('keeps caller-supplied Workspace and sessionIds order', () => {
+     const sessions = list(summary('newer', 20), summary('older', 10))
+     const workspaces = [workspace('first', ['older', 'newer']), workspace('empty', [])]
