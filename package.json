@@ -1,18 +1,18 @@
 {
-  "name": "workspace-plus",
+  "name": "dsh-workspace-plus",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Workspace Plus: session reminders and sidebar enhancements for DeepSeek Harness",
+  "description": "DSH Workspace Plus: session reminders and sidebar enhancements for DeepSeek Harness",
   "license": "MIT",
   "engines": { "dsh": "^0.3.0-rc.1" },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xgone/workspace-plus.git"
+    "url": "git+https://github.com/xgone/dsh-workspace-plus.git"
   },
-  "homepage": "https://github.com/xgone/workspace-plus#readme",
+  "homepage": "https://github.com/xgone/dsh-workspace-plus#readme",
   "bugs": {
-    "url": "https://github.com/xgone/workspace-plus/issues"
+    "url": "https://github.com/xgone/dsh-workspace-plus/issues"
   },
   "exports": {
     ".": "./index.js",

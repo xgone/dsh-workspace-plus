@@ -29,7 +29,7 @@ test('registered Workspace decoration updates priority and clears after reading'
         register();
       },
       register(options, entry) {
-        assert.equal(options.id, 'workspace-plus');
+        assert.equal(options.id, 'dsh-workspace-plus');
         component = entry;
       },
     },

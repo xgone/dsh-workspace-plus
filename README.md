@@ -1,10 +1,10 @@
-# Workspace Plus
+# DSH Workspace Plus
 
 给 DeepSeek Harness（DSH）左侧工作区列表加上会话状态提醒。工作区很多、会话折叠起来之后，你不用逐个点开，也能一眼看到哪个工作区里有会话在等你处理。
 
 ## 功能
 
-Workspace Plus 会在每个工作区标题旁显示一个小圆点，汇总该工作区下所有未归档会话的状态。
+DSH Workspace Plus 会在每个工作区标题旁显示一个小圆点，汇总该工作区下所有未归档会话的状态。
 
 | 圆点 | 含义 |
 | --- | --- |
@@ -34,7 +34,7 @@ Workspace Plus 会在每个工作区标题旁显示一个小圆点，汇总该�
 如果当前 DSH 尚未包含该插槽，请先应用仓库中的 [Host 补丁](patches/dsh-ui-workspace-slot.patch)。该补丁基于 DSH `0.3.0-rc.1`（提交 `bb6cdc3826`）：
 
 ```sh
-git -C /path/to/deepseek-harness apply /path/to/workspace-plus/patches/dsh-ui-workspace-slot.patch
+git -C /path/to/deepseek-harness apply /path/to/dsh-workspace-plus/patches/dsh-ui-workspace-slot.patch
 pnpm --dir /path/to/deepseek-harness run build:artifacts
 ```
 
@@ -44,7 +44,7 @@ pnpm --dir /path/to/deepseek-harness run build:artifacts
 
 1. 下载或克隆本仓库。
 2. 打开 DSH 的 **Plugins** 页面，选择 **Add plugin**，指向本仓库目录。
-3. 在插件列表中确认 **Workspace Plus** 已启用。
+3. 在插件列表中确认 **DSH Workspace Plus** 已启用。
 
 启用后刷新 DSH 页面，左侧工作区标题旁就会显示提醒圆点。
 
@@ -56,7 +56,7 @@ pnpm --dir /path/to/deepseek-harness run build:artifacts
 - 红色：打开运行出错的会话查看结果。
 - 绿色：打开已完成的会话查看回复，提醒会自动消除。
 
-如果暂时不想看到提醒，可以在 DSH 的 **Plugins** 页面禁用 **Workspace Plus**，侧栏会恢复原样。
+如果暂时不想看到提醒，可以在 DSH 的 **Plugins** 页面禁用 **DSH Workspace Plus**，侧栏会恢复原样。
 
 ## 常见问题
 

@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'workspace-plus',
+  id: 'dsh-workspace-plus',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -41,8 +41,8 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'uiSession', 'uiSession.sessionStatus'],
       apply(ctx) {
-        ctx.effect(() => ctx.locale.register('workspace-plus', { zh, en }), 'workspace-plus: labels');
-        const t = ctx.locale.bind('workspace-plus');
+        ctx.effect(() => ctx.locale.register('dsh-workspace-plus', { zh, en }), 'dsh-workspace-plus: labels');
+        const t = ctx.locale.bind('dsh-workspace-plus');
         const status = ctx.uiSession.sessionStatus;
         function WorkspaceStatus({ sessionIds }) {
           const statuses = React.useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
@@ -76,7 +76,7 @@ window.__ModuleLoader__.load({
           }));
         }
         ctx.slots.inject('sidebar.workspace.row.status', () => ctx.slots.register({
-          name: 'sidebar.workspace.row.status', id: 'workspace-plus', order: 10,
+          name: 'sidebar.workspace.row.status', id: 'dsh-workspace-plus', order: 10,
         }, WorkspaceStatus));
       },
     };
